@@ -1,0 +1,108 @@
+spring:
+  application:
+    name: enterprise-knowledge-assistant
+  config:
+    import: optional:file:.env[.properties]
+  profiles:
+    default: dev
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  servlet:
+    multipart:
+      max-file-size: ${DOCUMENT_MAX_FILE_SIZE:20MB}
+      max-request-size: ${DOCUMENT_MAX_REQUEST_SIZE:21MB}
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY:}
+      chat:
+        options:
+          model: ${CHAT_MODEL:gpt-4o-mini}
+      embedding:
+        options:
+          model: ${EMBEDDING_MODEL:text-embedding-3-small}
+          dimensions: 1536
+    model:
+      chat: ${CHAT_PROVIDER:none}
+      embedding: ${EMBEDDING_PROVIDER:none}
+      image: none
+      moderation: none
+      audio:
+        speech: none
+        transcription: none
+    vectorstore:
+      type: ${VECTOR_STORE_PROVIDER:none}
+      pgvector:
+        table-name: document_chunks
+        schema-name: public
+        dimensions: 1536
+        distance-type: COSINE_DISTANCE
+        initialize-schema: false
+        schema-validation: false
+    retry:
+      max-attempts: ${EMBEDDING_MAX_ATTEMPTS:3}
+      backoff:
+        initial-interval: ${EMBEDDING_RETRY_INITIAL_INTERVAL:1s}
+        multiplier: ${EMBEDDING_RETRY_MULTIPLIER:2}
+        max-interval: ${EMBEDDING_RETRY_MAX_INTERVAL:10s}
+  jackson:
+    default-property-inclusion: non_null
+  mvc:
+    problemdetails:
+      enabled: true
+
+app:
+  ingestion:
+    chunk-size: ${DOCUMENT_CHUNK_SIZE:1200}
+    chunk-overlap: ${DOCUMENT_CHUNK_OVERLAP:200}
+    embedding-batch-size: ${EMBEDDING_BATCH_SIZE:64}
+    temp-directory: ${DOCUMENT_PROCESSING_TEMP_DIR:${java.io.tmpdir}}
+  search:
+    default-top-k: ${SEARCH_DEFAULT_TOP_K:5}
+    max-top-k: ${SEARCH_MAX_TOP_K:20}
+    min-query-length: ${SEARCH_MIN_QUERY_LENGTH:3}
+    max-query-length: ${SEARCH_MAX_QUERY_LENGTH:2000}
+    default-similarity-threshold: ${SEARCH_DEFAULT_SIMILARITY_THRESHOLD:0.55}
+  rag:
+    max-context-characters: ${RAG_MAX_CONTEXT_CHARACTERS:12000}
+  documents:
+    storage-directory: ${DOCUMENT_STORAGE_DIR:./data/documents}
+    max-file-size: ${DOCUMENT_MAX_FILE_SIZE:20MB}
+  security:
+    jwt:
+      secret-base64: ${JWT_SECRET_BASE64}
+      issuer: ${JWT_ISSUER:enterprise-knowledge-assistant}
+      access-token-ttl: ${JWT_ACCESS_TOKEN_TTL:15m}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when_authorized
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    root: INFO
+    com.enterprise.knowledgeassistant: INFO
